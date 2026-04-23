@@ -1,0 +1,115 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  password          String
+  name              String?
+  credits           Float              @default(0)
+  plan              String             @default("free")
+  planExpiresAt     DateTime?
+  emailVerified     Boolean            @default(false)
+  freeTrialUsedAt   DateTime?
+  isAdmin           Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  sessions          InterviewSession[]
+  purchases         Purchase[]
+  savedResumes      SavedResume[]
+  pendingLaunches   PendingLaunch[]
+  couponRedemptions  CouponRedemption[]
+  verificationTokens  VerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model InterviewSession {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  durationMin Int?
+  creditsUsed Float?
+  jobTitle    String?
+  transcript  Json?
+  createdAt   DateTime  @default(now())
+}
+
+model Purchase {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeSessionId String   @unique
+  type            String
+  plan            String
+  amount          Int
+  creditsAdded    Float
+  createdAt       DateTime @default(now())
+}
+
+model SavedResume {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model PendingLaunch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jd        String
+  resume    String
+  jobTitle  String?
+  isTrial   Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Coupon {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  credits     Float
+  maxUses     Int?
+  usedCount   Int                @default(0)
+  expiresAt   DateTime?
+  createdAt   DateTime           @default(now())
+  redemptions CouponRedemption[]
+}
+
+model CouponRedemption {
+  id         String   @id @default(cuid())
+  couponId   String
+  userId     String
+  redeemedAt DateTime @default(now())
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, userId])
+}
