@@ -17,8 +17,9 @@ export async function POST(req: NextRequest) {
 
     if (name.endsWith('.pdf')) {
       try {
-        const pdfParse = (await import('pdf-parse')).default;
-        const result = await pdfParse(buffer);
+        const pdfModule = await import('pdf-parse');
+        const pdfParse = pdfModule.default ?? pdfModule;
+        const result = await (pdfParse as (buf: Buffer) => Promise<{text: string}>)(buffer);
         text = result.text;
       } catch {
         // fallback: try reading as text
