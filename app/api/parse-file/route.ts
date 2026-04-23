@@ -17,9 +17,9 @@ export async function POST(req: NextRequest) {
 
     if (name.endsWith('.pdf')) {
       try {
-        const pdfModule = await import('pdf-parse');
-        const pdfParse = pdfModule.default ?? pdfModule;
-        const result = await (pdfParse as (buf: Buffer) => Promise<{text: string}>)(buffer);
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const pdfParse: (buf: Buffer) => Promise<{ text: string }> = require('pdf-parse');
+        const result = await pdfParse(buffer);
         text = result.text;
       } catch {
         // fallback: try reading as text
