@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
   if (!user.emailVerified) return NextResponse.json({ error: 'Please verify your email before using the service.' }, { status: 403 });
 
-  const { jobTitle, isFreeSession } = await req.json().catch(() => ({})) as { jobTitle?: string; isFreeSession?: boolean };
+  const { jobTitle, isFreeSession, jd, resume } = await req.json().catch(() => ({})) as { jobTitle?: string; isFreeSession?: boolean; jd?: string; resume?: string };
 
   const isUnlimited = user.credits >= 9999;
   const hasCredits = isUnlimited || user.credits >= 0.5;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const isTrial = (isFreeSession && canUseTrial) || (!hasCredits && canUseTrial);
 
   const interviewSession = await prisma.interviewSession.create({
-    data: { userId: user.id, jobTitle: jobTitle || null },
+    data: { userId: user.id, jobTitle: jobTitle || null, jd: jd || null, resume: resume || null },
   });
 
   const trialRefillAt = trialUsedAt && !trialRefreshed

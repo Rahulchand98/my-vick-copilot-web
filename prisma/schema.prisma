@@ -37,6 +37,8 @@ model InterviewSession {
   durationMin Int?
   creditsUsed Float?
   jobTitle    String?
+  jd          String?
+  resume      String?
   transcript  Json?
   createdAt   DateTime  @default(now())
 }
