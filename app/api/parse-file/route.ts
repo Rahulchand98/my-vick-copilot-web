@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
+export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,10 +16,14 @@ export async function POST(req: NextRequest) {
     let text = '';
 
     if (name.endsWith('.pdf')) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const pdfParse = require('pdf-parse/dist/pdf-parse/cjs/index.cjs');
-      const result = await pdfParse(buffer);
-      text = result.text;
+      try {
+        const pdfParse = (await import('pdf-parse')).default;
+        const result = await pdfParse(buffer);
+        text = result.text;
+      } catch {
+        // fallback: try reading as text
+        text = buffer.toString('utf-8');
+      }
     } else if (name.endsWith('.docx') || name.endsWith('.doc')) {
       const mammoth = await import('mammoth');
       const result = await mammoth.extractRawText({ buffer });
@@ -27,9 +32,10 @@ export async function POST(req: NextRequest) {
       text = buffer.toString('utf-8');
     }
 
-    if (!text.trim()) return NextResponse.json({ error: 'Could not extract text from this file.' }, { status: 422 });
+    const cleaned = text.replace(/\x00/g, '').trim();
+    if (!cleaned) return NextResponse.json({ error: 'Could not extract text from this file.' }, { status: 422 });
 
-    return NextResponse.json({ text });
+    return NextResponse.json({ text: cleaned });
   } catch (e: unknown) {
     console.error('parse-file error:', e);
     return NextResponse.json({ error: 'Failed to parse file. Please paste the text manually.' }, { status: 500 });
